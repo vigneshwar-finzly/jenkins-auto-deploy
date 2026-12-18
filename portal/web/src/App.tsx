@@ -2,7 +2,7 @@ import { motion, MotionConfig } from 'framer-motion';
 import { Component, lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { PortalProvider, useMeta } from './lib/data';
 import { FeedbackProvider } from './ui/feedback';
-import { Icon } from './ui/Icon';
+import { Icon, type IconName } from './ui/Icon';
 import { SkeletonCards } from './ui/primitives';
 
 // Each page is its own chunk, loaded the first time it is opened.
@@ -12,10 +12,10 @@ const BranchesPage = lazy(() => import('./pages/BranchesPage'));
 const HealthPage = lazy(() => import('./pages/HealthPage'));
 
 const VIEWS = [
-  { id: 'deploy', label: 'Deploy', title: 'Build & Deploy', Page: DeployPage },
-  { id: 'rollout', label: 'Release rollout', title: 'Release rollout · Build & Deploy', Page: RolloutPage },
-  { id: 'branches', label: 'Branch creation', title: 'Branch creation · Build & Deploy', Page: BranchesPage },
-  { id: 'health', label: 'Health check', title: 'Health check · Build & Deploy', Page: HealthPage },
+  { id: 'deploy', label: 'Deploy', icon: 'rocket', title: 'Build & Deploy', Page: DeployPage },
+  { id: 'rollout', label: 'Release rollout', icon: 'layers', title: 'Release rollout · Build & Deploy', Page: RolloutPage },
+  { id: 'branches', label: 'Branch creation', icon: 'branch', title: 'Branch creation · Build & Deploy', Page: BranchesPage },
+  { id: 'health', label: 'Health check', icon: 'pulse', title: 'Health check · Build & Deploy', Page: HealthPage },
 ] as const;
 type ViewId = (typeof VIEWS)[number]['id'];
 
@@ -49,23 +49,25 @@ function Shell() {
   // A page is mounted the first time it is visited and then kept (hidden), so its form, selection and scroll survive tab switches.
   const [visited, setVisited] = useState<Set<ViewId>>(() => new Set([view]));
   useEffect(() => { setVisited((v) => (v.has(view) ? v : new Set(v).add(view))); }, [view]);
-  useEffect(() => { document.querySelector('.tabs a[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [view]);
+  useEffect(() => { document.querySelector('.side-nav a[aria-current="page"]')?.scrollIntoView({ block: 'nearest' }); }, [view]);
   useEffect(() => { document.title = VIEWS.find((v) => v.id === view)!.title; }, [view]);
 
   return (
-    <>
+    <div className="app-shell">
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
-      <TopBar view={view} />
-      <main id="main" tabIndex={-1} style={{ display: 'contents', outline: 'none' }}>
-        {VIEWS.map(({ id, Page }) => visited.has(id) && (
-          <div className="page is-entering" key={id} hidden={view !== id}>
-            <Suspense fallback={<PageLoading />}>
-              <Page />
-            </Suspense>
-          </div>
-        ))}
-      </main>
-    </>
+      <Sidebar view={view} />
+      <div className="main">
+        <main id="main" tabIndex={-1} style={{ display: 'contents', outline: 'none' }}>
+          {VIEWS.map(({ id, Page }) => visited.has(id) && (
+            <div className="page is-entering" key={id} hidden={view !== id}>
+              <Suspense fallback={<PageLoading />}>
+                <Page />
+              </Suspense>
+            </div>
+          ))}
+        </main>
+      </div>
+    </div>
   );
 }
 
@@ -78,49 +80,50 @@ function PageLoading() {
   );
 }
 
-function TopBar({ view }: { view: ViewId }) {
+function Sidebar({ view }: { view: ViewId }) {
   const { meta, error, loading, reload } = useMeta();
   const name = meta?.user ? meta.user.fullName || meta.user.id : '';
   const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   return (
-    <header className="topbar">
-      <div className="topbar-inner">
-        <div className="brand-group">
-          <div className="brand">
-            <span className="tile" aria-hidden="true"><Icon name="rocket" size={17} /></span>
-            <span className="brand-name">Build &amp; Deploy</span>
-          </div>
-          <nav className="tabs" aria-label="Pages">
-            {VIEWS.map((v) => (
-              <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined}>
-                {view === v.id && <motion.span layoutId="tab-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
-                {v.label}
-              </a>
-            ))}
-          </nav>
-        </div>
-        <div className="top-right">
-          <div className="conn" aria-live="polite" title={meta ? 'Connected to Jenkins' : undefined}>
-            <span className={`dot ${meta ? 'ok' : error ? 'bad' : ''}`} />
-            {meta ? (
-              <span className="host">{meta.jenkinsUrl.replace(/^https?:\/\//, '')}</span>
-            ) : error ? (
-              <span className="host">
-                Jenkins unreachable <button type="button" className="btn-link" onClick={reload}>Retry</button>
-              </span>
-            ) : (
-              <span className="host">{loading ? 'Connecting…' : ''}</span>
-            )}
-          </div>
-          {meta?.user && (
-            <div className="user" title={`Signed in to Jenkins as ${name}`}>
-              <span className="avatar">{initials}</span>
-              <span className="user-name">{name.split(/\s+/)[0]}</span>
-            </div>
-          )}
+    <aside className="sidebar">
+      <div className="side-brand">
+        <span className="brand-mark" aria-hidden="true"><Icon name="rocket" size={15} /></span>
+        <div className="brand-text">
+          <strong>Build &amp; Deploy</strong>
+          <span>Jenkins control room</span>
         </div>
       </div>
-    </header>
+      <div className="side-section" aria-hidden="true">Workspace</div>
+      <nav className="side-nav" aria-label="Pages">
+        {VIEWS.map((v) => (
+          <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined}>
+            {view === v.id && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
+            <Icon name={v.icon as IconName} size={16} />
+            {v.label}
+          </a>
+        ))}
+      </nav>
+      <div className="side-foot">
+        <div className="conn" aria-live="polite" title={meta ? 'Connected to Jenkins' : undefined}>
+          <span className={`dot ${meta ? 'ok' : error ? 'bad' : ''}`} />
+          {meta ? (
+            <span className="host">{meta.jenkinsUrl.replace(/^https?:\/\//, '')}</span>
+          ) : error ? (
+            <span className="host">
+              Jenkins unreachable <button type="button" className="btn-link" onClick={reload}>Retry</button>
+            </span>
+          ) : (
+            <span className="host">{loading ? 'Connecting…' : ''}</span>
+          )}
+        </div>
+        {meta?.user && (
+          <div className="side-user" title={`Signed in to Jenkins as ${name}`}>
+            <span className="avatar">{initials}</span>
+            <span className="user-name">{name}</span>
+          </div>
+        )}
+      </div>
+    </aside>
   );
 }
 
