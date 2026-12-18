@@ -1,0 +1,22 @@
+# Dependencies & build output
+node_modules/
+portal/dist/
+
+# Runtime state written by the portal (per-user run history)
+portal/runs.json
+portal/rollouts.json
+
+# Secrets / local overrides
+.env
+.env.*
+*.local
+portal/*.local.json
+
+# Logs, OS, editor
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.lnk
+.vscode/
+.idea/

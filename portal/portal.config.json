@@ -1,0 +1,61 @@
+{
+  "port": 5173,
+  "jenkinsUrl": "https://jenkins.finzly.net",
+  "buildsFolder": ["BankOS", "Builds"],
+  "deployJob": ["BankOS", "Deployments", "Dev-Test", "k8s-dev-test-deployment"],
+  "deployParams": {
+    "projectName": "APPLICATION_NAME",
+    "env": "ENVIRONMENT",
+    "version": "DEPLOY_VERSION"
+  },
+  "restartJob": ["BankOS", "Deployments", "Dev-Test", "k8s-dev-test-restart"],
+  "restartParams": {
+    "projectName": "APPLICATION_NAME",
+    "env": "ENVIRONMENT"
+  },
+  "lockJob": ["GitHub", "branch_lock_unlock"],
+  "lockParams": {
+    "lock": "BRANCH_LOCK",
+    "unlock": "BRANCH_UNLOCK",
+    "branch": "BRANCH_NAME",
+    "repos": "REPO_NAMES"
+  },
+  "branchCreateJob": ["GitHub", "create-branches-updateversion"],
+  "branchCreateParams": {
+    "newBranch": "NEW_BRANCH",
+    "parentBranch": "PARENT_BRANCH",
+    "newVersion": "NEW_VERSION",
+    "repos": "REPO_NAMES"
+  },
+  "lockRepoNames": { "galaxy-accounting": "galaxy-accounts", "galaxy-quicksight": "bankos-quicksight-reporting" },
+  "snapshotFormat": "{branchSlug}.{number}.SNAPSHOT",
+  "allowedEnvs": ["dev", "dev2", "dev3", "dev4", "test", "test2", "test3", "test4"],
+  "releaseBranchPattern": "^release-\\d+(\\.\\d+)+$",
+  "rolloutExtraBranches": ["develop"],
+  "rolloutBuildConcurrency": 4,
+  "rolloutDeployConcurrency": 4,
+  "appGroups": {
+    "Platform": [
+      "galaxy-admin", "galaxy-legalentity", "galaxy-staticdata", "galaxy-portal", "galaxy-quicksight",
+      "galaxy-documents", "galaxy-notifications", "galaxy-accounting", "galaxy-fee", "galaxy-appstore",
+      "galaxy-activity", "galaxy-audit", "galaxy-dashboard", "galaxy-aggregator", "galaxy-sla-service",
+      "galaxy-payment-operation-console", "galaxy-payment-origination", "galaxy-payment-template"
+    ],
+    "Payment": [
+      "galaxy-payment", "galaxy-ach", "galaxy-rtp", "galaxy-fedwire-iso", "galaxy-fednow",
+      "galaxy-payment-capture", "galaxy-payment-card-capture", "galaxy-payment-fedwire-capture",
+      "galaxy-blockchain-capture-service", "phoenix-payment-capture-service",
+      "galaxy-payment-workflow-processor", "galaxy-payment-card-workflow-processor",
+      "galaxy-payment-fedwire-workflow-processor", "galaxy-payment-swift-workflow-processor",
+      "galaxy-fx-workflow-processor", "galaxy-blockchain-workflow-processor-service",
+      "phoenix-fedwire-workflow-processor-service", "phoenix-workflow-service",
+      "galaxy-payment-bulkfile-processor", "galaxy-payment-fedwire-bulkfile-processor"
+    ]
+  },
+  "deployNameOverrides": { "galaxy-notifications": "galaxy-notification" },
+  "selfDeployProjects": { "galaxy-serverless": "STAGE", "galaxy-bankos-serverless": "STAGE" },
+  "buildOnlyProjects": ["galaxy-common", "galaxy-ui-components", "galaxy-components"],
+  "pollSeconds": 20,
+  "maxPollSeconds": 60,
+  "timeoutMinutes": 60
+}

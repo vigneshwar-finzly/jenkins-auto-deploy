@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T00:00:00Z",
+  "title": "Design System: Build & Deploy",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Violet", "canonical": "#7c3aed", "tonalRamp": ["#2e1065", "#4c1d95", "#6d28d9", "#7c3aed", "#8b5cf6", "#c4b5fd", "#ede9fe", "#f5f3ff"] },
+      "go": { "role": "secondary", "displayName": "Run Green", "canonical": "#059669", "tonalRamp": ["#04140a", "#082f23", "#047857", "#059669", "#10b981", "#34d399", "#6ee7b7", "#ecfdf5"] },
+      "stby": { "role": "secondary", "displayName": "Standby Amber", "canonical": "#b45309", "tonalRamp": ["#2d2008", "#78350f", "#b45309", "#f59e0b", "#fbbf24", "#fcd34d", "#fef3c7", "#fffbeb"] },
+      "hold": { "role": "secondary", "displayName": "Hold Red", "canonical": "#be123c", "tonalRamp": ["#3b1220", "#881337", "#be123c", "#e11d48", "#fb7185", "#fda4af", "#ffe4e6", "#fff1f2"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#0f172a", "tonalRamp": ["#0f172a", "#475569", "#64748b", "#b4bfce", "#e2e8f0", "#f1f5f9", "#f8fafc", "#ffffff"] },
+      "desk": { "role": "neutral", "displayName": "Desk", "canonical": "#f8fafc", "tonalRamp": ["#020617", "#0f172a", "#1e293b", "#f8fafc"] },
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#ffffff", "tonalRamp": ["#0f172a", "#111c33", "#ffffff"] }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "Card and list headings: Inter 600, tight tracking." },
+      "title": { "displayName": "Title", "purpose": "Run app name and rollout title: Inter 600." },
+      "body": { "displayName": "Body", "purpose": "Form text and rows: Inter 400, tabular numerals." },
+      "label": { "displayName": "Label", "purpose": "Field labels, tabs, pills, section titles: Inter 500 sentence case." },
+      "button": { "displayName": "Button", "purpose": "The primary violet button legend." },
+      "mono": { "displayName": "Mono", "purpose": "Ids, versions, Q-numbers, counts, URLs, log: JetBrains Mono." }
+    },
+    "shadows": [
+      { "name": "shadow-sm", "value": "0 1px 2px rgba(15,23,42,.06)", "purpose": "Resting cards and secondary buttons." },
+      { "name": "shadow-pop", "value": "0 16px 40px rgba(15,23,42,.16), 0 2px 6px rgba(15,23,42,.08)", "purpose": "Floating layers: combobox list, menus, dialogs, toasts." },
+      { "name": "card-hover", "value": "0 6px 18px rgba(15,23,42,.07)", "purpose": "Run and rollout card hover." },
+      { "name": "primary-glow", "value": "0 1px 2px rgba(124,58,237,.3), 0 4px 12px rgba(124,58,237,.18)", "purpose": "Violet primary button only." },
+      { "name": "focus-ring", "value": "0 0 0 4px rgba(124,58,237,.22)", "purpose": "Field focus halo; other controls use a 2px violet outline." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(.16, 1, .3, 1)", "purpose": "Page entrance (.26s, 8px rise)." },
+      { "name": "ease", "value": "cubic-bezier(.2, .8, .2, 1)", "purpose": "Chevrons, radio dot, progress fills (.16s to .9s)." },
+      { "name": "lamp", "value": "1.4s ease-in-out infinite, opacity to .4", "purpose": "Running lamp pulse." },
+      { "name": "reduced-motion", "value": "durations forced to 0s", "purpose": "prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "stack", "value": "1080px" },
+      { "name": "run-reflow", "value": "1240px" },
+      { "name": "rollout-row", "value": "900px" },
+      { "name": "run-reflow-narrow", "value": "780px" },
+      { "name": "compact", "value": "640px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action at the foot of a form.",
+      "html": "<button class=\"ds-btn-primary\">Build & Deploy</button>",
+      "css": ".ds-btn-primary{display:flex;align-items:center;justify-content:center;width:100%;height:48px;border:0;border-radius:12px;background:var(--accent,#7c3aed);color:#fff;font:600 15px/1 Inter,ui-sans-serif,system-ui,sans-serif;box-shadow:0 1px 2px rgba(124,58,237,.3),0 4px 12px rgba(124,58,237,.18);cursor:pointer;transition:background .15s,transform .1s}.ds-btn-primary:hover{background:var(--accent-hover,#6d28d9)}.ds-btn-primary:active{transform:scale(.985)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent,#7c3aed);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "White button with hairline border for non-primary actions.",
+      "html": "<button class=\"ds-btn\">Cancel</button>",
+      "css": ".ds-btn{height:42px;padding:0 20px;border:1px solid var(--rule-strong,#b4bfce);border-radius:12px;background:var(--paper,#fff);color:var(--ink,#0f172a);font:500 14px/1 Inter,ui-sans-serif,system-ui,sans-serif;box-shadow:0 1px 2px rgba(15,23,42,.06);cursor:pointer;transition:background .15s,border-color .15s}.ds-btn:hover{background:var(--hover,#f1f5f9)}.ds-btn:focus-visible{outline:2px solid var(--accent,#7c3aed);outline-offset:2px}"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Sentence-case label over a white 44px field with a violet focus halo.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Branch</span><input class=\"ds-input\" placeholder=\"develop\"></label>",
+      "css": ".ds-field{display:block}.ds-label{display:block;margin-bottom:6px;color:var(--ink-2,#475569);font:500 13.5px/1.2 Inter,ui-sans-serif,system-ui,sans-serif}.ds-input{width:100%;height:44px;padding:0 13px;background:var(--paper,#fff);border:1px solid var(--rule-strong,#b4bfce);border-radius:12px;font:15px Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink,#0f172a);transition:border-color .15s,box-shadow .15s}.ds-input:hover{border-color:var(--ink-3,#64748b)}.ds-input:focus{outline:none;border-color:var(--accent,#7c3aed);box-shadow:0 0 0 4px rgba(124,58,237,.22)}"
+    },
+    {
+      "name": "Header Tabs",
+      "kind": "nav",
+      "refersTo": "topbar",
+      "description": "White header with sentence-case tabs and a soft violet pill on the current page.",
+      "html": "<nav class=\"ds-bar\"><a class=\"ds-tab\" aria-current=\"page\">Deploy</a><a class=\"ds-tab\">Rollout</a><a class=\"ds-tab\">Health</a></nav>",
+      "css": ".ds-bar{display:flex;align-items:center;gap:4px;height:64px;padding:0 24px;background:var(--paper,#fff);border-bottom:1px solid var(--rule,#e2e8f0)}.ds-tab{display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:11px;color:var(--ink-2,#475569);font:500 14px/1 Inter,ui-sans-serif,system-ui,sans-serif;text-decoration:none;transition:color .15s,background .15s}.ds-tab:hover{color:var(--accent-text,#6d28d9);background:var(--accent-soft,#f5f3ff)}.ds-tab[aria-current=page]{color:var(--accent-text,#6d28d9);font-weight:600;background:var(--accent-soft-2,#ede9fe)}.ds-tab:focus-visible{outline:2px solid var(--accent,#7c3aed);outline-offset:2px}"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "Run state badge: soft tint, text tone, translucent solid border.",
+      "html": "<span class=\"ds-pill ds-ok\">Success</span> <span class=\"ds-pill ds-run\">Running</span> <span class=\"ds-pill ds-bad\">Failed</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;height:26px;padding:0 11px;border:1px solid transparent;border-radius:999px;font:500 12.5px/1 Inter,ui-sans-serif,system-ui,sans-serif}.ds-ok{background:var(--go-soft,#ecfdf5);color:var(--go,#059669);border-color:rgba(16,185,129,.32)}.ds-run{background:var(--stby-soft,#fffbeb);color:var(--stby,#b45309);border-color:rgba(245,158,11,.35)}.ds-bad{background:var(--hold-soft,#fff1f2);color:var(--hold,#be123c);border-color:rgba(225,29,72,.32)}"
+    },
+    {
+      "name": "Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Violet-tint pill for plan values such as environment and options.",
+      "html": "<span class=\"ds-tag\">QA2</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:var(--accent-soft,#f5f3ff);color:var(--accent-text,#6d28d9);font:500 12px/1 Inter,ui-sans-serif,system-ui,sans-serif}"
+    },
+    {
+      "name": "Run Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Signature run card: gutter cell with lamp and Q-number, app and route, status pill.",
+      "html": "<div class=\"ds-run\"><div class=\"ds-gutter\"><i class=\"ds-lamp\"></i><span class=\"ds-q\">Q12</span></div><div><div class=\"ds-app\">galaxy-payments</div><div class=\"ds-route\">develop to <b>QA2</b></div></div><span class=\"ds-pill ds-ok\">Success</span></div>",
+      "css": ".ds-run{display:grid;grid-template-columns:70px 1fr auto;align-items:center;gap:14px;padding:12px 12px 12px 0;background:var(--paper,#fff);border:1px solid var(--rule,#e2e8f0);border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.06);transition:box-shadow .2s}.ds-run:hover{box-shadow:0 6px 18px rgba(15,23,42,.07)}.ds-gutter{align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:-12px 0;background:var(--paper-2,#f8fafc);border-right:1px solid var(--rule,#e2e8f0);border-radius:15px 0 0 15px}.ds-lamp{width:13px;height:13px;border-radius:50%;background:var(--go-solid,#10b981);border:2px solid var(--go-solid,#10b981)}.ds-q{font:600 12px/1 'JetBrains Mono',ui-monospace,monospace;color:var(--ink-2,#475569)}.ds-app{font:600 15.5px/1.25 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.01em}.ds-route{margin-top:2px;color:var(--ink-2,#475569);font:13.5px Inter,ui-sans-serif,system-ui,sans-serif}.ds-route b{padding:4px 9px;border-radius:999px;background:var(--hover,#f1f5f9);color:var(--ink,#0f172a);font-weight:600;font-size:12.5px}.ds-pill{display:inline-flex;align-items:center;height:26px;padding:0 11px;border:1px solid rgba(16,185,129,.32);border-radius:999px;font:500 12.5px/1 Inter,ui-sans-serif,system-ui,sans-serif}.ds-ok{background:var(--go-soft,#ecfdf5);color:var(--go,#059669)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Soft Light Workspace",
+    "overview": "The direction was replaced at the user's request by the Zelle bolt reference (D:\\bolt\\zelle bolt): a calm, light, friendly workspace. White rounded cards sit on a pale slate ground under a white header. Slate neutrals carry all text and structure; one violet accent (#7c3aed) marks the primary action, selection, focus and the current tab. Green, amber and red are kept for run state only. The cue-strip structure of the run list survives: each run is a card with a gutter cell holding a state lamp over its Q-number, then app and route, a Build then Deploy pipeline, a status pill and a menu.\n\nThe feel is soft and attentive to detail: 8 to 20px radii, pill badges, hairline slate borders, small soft shadows, violet focus rings, tabular numerals, JetBrains Mono for ids and versions. Dark mode follows the OS in slate and violet with the same tokens re-pointed.",
+    "keyCharacteristics": [
+      "Slate neutrals; violet is the single accent; green, amber, red only report state.",
+      "Inter for everything readable, JetBrains Mono for ids, versions, counts and the log.",
+      "White rounded cards with a hairline border and a faint shadow; real depth only for floating layers.",
+      "One violet primary button per form; risky actions go through a dialog that restates what will run."
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "Violet is the only non-state colour. It marks action, selection, focus and the current place; it is never used for status.", "section": "colors" },
+      { "name": "The State-Only Hue Rule", "body": "Green, amber and red mean done, standby and failed, nothing else.", "section": "colors" },
+      { "name": "The Token Rule", "body": "Dark mode re-points the same custom properties; use a token in components whenever one exists.", "section": "colors" },
+      { "name": "The Copyable Rule", "body": "Any id, version, build number, URL or count is mono; everything else is Inter.", "section": "typography" },
+      { "name": "The Quiet Lift Rule", "body": "Resting surfaces carry at most the card shadow; stronger shadows mean the layer floats or is hovered.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use violet for the primary action, selection, focus and current tab, and nothing else.",
+      "Do reserve green, amber and red for run and health state.",
+      "Do set text in Inter sentence case and ids, versions and counts in JetBrains Mono.",
+      "Do use the declared tokens (`--accent`, `--go-solid`, `--hold`, `--radius*`) so dark mode follows.",
+      "Do keep radii on the 8/12/16/20px steps and pills at 999px; borders 1px slate hairlines.",
+      "Do show focus as a 2px violet outline or a 4px violet halo on fields.",
+      "Do prefix state modifiers with `is-` (`is-running`, `is-ok`)."
+    ],
+    "donts": [
+      "Don't return to the dark-console look: no near-black header, no condensed uppercase legends, no square corners (the user replaced that direction).",
+      "Don't use colour for decoration; a green, amber or red element must report state.",
+      "Don't add a second accent hue next to violet.",
+      "Don't load fonts or assets from a CDN; fonts come from @fontsource.",
+      "Don't reference tokens that are not declared in `:root`."
+    ]
+  }
+}

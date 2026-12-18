@@ -1,0 +1,35 @@
+{
+  "jenkinsUrl": "https://jenkins.finzly.net",
+  "projects": {
+    "galaxy-payment-template": {
+      "buildJob": "job/BankOS/job/Builds/job/galaxy-payment-template/job/{branch}",
+      "buildParams": {},
+      "snapshot": {
+        "from": "template",
+        "format": "{branchSlug}.{number}.SNAPSHOT"
+      },
+      "deployJob": "job/BankOS/job/Deployments/job/Dev-Test/job/k8s-dev-test-deployment",
+      "deployParams": {
+        "APPLICATION_NAME": "{project}",
+        "ENVIRONMENT": "{env}",
+        "DEPLOY_VERSION": "{snapshot}"
+      },
+      "allowedEnvs": ["dev", "dev2", "dev3", "dev4", "test", "test2", "test3", "test4"]
+    },
+    "example-console-regex": {
+      "buildJob": "job/example-service-build",
+      "buildParams": { "BRANCH": "{branch}" },
+      "snapshot": {
+        "from": "console",
+        "regex": "Uploaded to snapshots: .*?/(\\d+\\.\\d+\\.\\d+-\\d{8}\\.\\d{6}-\\d+)"
+      },
+      "deployJob": "job/deploy-snapshot",
+      "deployParams": {
+        "PROJECT": "example-service",
+        "ENVIRONMENT": "{env}",
+        "SNAPSHOT_VERSION": "{snapshot}"
+      },
+      "allowedEnvs": ["dev", "qa"]
+    }
+  }
+}
