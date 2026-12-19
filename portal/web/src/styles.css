@@ -655,7 +655,11 @@ a.hc-url:hover { color: var(--signal); text-decoration: underline; text-underlin
 .version code { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .run-time { font-variant-numeric: tabular-nums; }
 .empty-action { margin-top: 16px; }
-:focus-visible { outline-width: 2px; outline-offset: 2px; box-shadow: 0 0 0 4px var(--signal-soft); }
+:focus-visible { outline-width: 2px; outline-offset: 2px; }
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible { box-shadow: 0 0 0 4px var(--signal-soft); }
+/* Fields draw one ring on the shell (focus-within); the input and its toggle inside must not add a second one. */
+.input-shell input:focus-visible, .input-shell :focus-visible { box-shadow: none; outline: none; }
+.input-shell .icon-btn:focus-visible { outline: 2px solid var(--signal); outline-offset: -3px; }
 @media (prefers-reduced-motion: reduce) { .card.run:hover { transform: none; } .connector.is-run > span::after { animation: none; } }
 
 .card.ro { transition: box-shadow .18s var(--ease), border-color .18s var(--ease); }
@@ -664,3 +668,9 @@ a.hc-url:hover { color: var(--signal); text-decoration: underline; text-underlin
 .ro-progress .p-run::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-100%); animation: shimmer 1.6s infinite; }
 .ro-ver code { white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .ro-progress .p-run::after { animation: none; } }
+
+/* Icon tiles (card headers, empty states): centre the icon in the box. */
+.tile { display: inline-grid; place-items: center; flex: none; }
+.empty .tile { display: grid; }
+/* Status dot + label in rollout rows: room for the dot's glow (the cell clips overflow) and a clear gap to the text. */
+.ro-state { gap: 10px; padding-left: 4px; }
