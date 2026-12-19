@@ -102,3 +102,18 @@ export function useJobActions() {
 
   return { abort, retry };
 }
+
+// Fleet state at a glance above a run list.
+export function StatChips({ running, succeeded, failed }: { running: number; succeeded: number; failed: number }) {
+  return (
+    <div className="stat-chips" role="group" aria-label="Run summary">
+      <span className="stat-chip is-run"><b>{running}</b> running</span>
+      <span className="stat-chip is-ok"><b>{succeeded}</b> succeeded</span>
+      <span className="stat-chip is-bad"><b>{failed}</b> failed</span>
+    </div>
+  );
+}
+
+export function DayDivider({ label }: { label: string }) {
+  return <div className="day-divider" role="presentation">{label}</div>;
+}

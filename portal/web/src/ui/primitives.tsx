@@ -170,7 +170,7 @@ export function PrimaryButton({ children, labelKey, ...rest }: React.ButtonHTMLA
   );
 }
 
-export function EmptyState({ icon, title, children }: { icon: IconName; title: string; children?: ReactNode }) {
+export function EmptyState({ icon, title, children, action }: { icon: IconName; title: string; children?: ReactNode; action?: { label: string; onClick: () => void } }) {
   return (
     <motion.div className="card empty" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
       <span className="tile">
@@ -178,6 +178,7 @@ export function EmptyState({ icon, title, children }: { icon: IconName; title: s
       </span>
       <strong>{title}</strong>
       {children}
+      {action && <button type="button" className="btn is-primary empty-action" onClick={action.onClick}>{action.label}</button>}
     </motion.div>
   );
 }

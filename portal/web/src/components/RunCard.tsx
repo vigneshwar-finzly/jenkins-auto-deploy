@@ -1,5 +1,5 @@
 import { memo, useState, type ReactNode } from 'react';
-import { duration, humanize, isActive, isAborting } from '../lib/format';
+import { duration, humanize, isActive, isAborting, midTruncate } from '../lib/format';
 import { useNow } from '../lib/data';
 import type { Run, Stage } from '../lib/types';
 import { ActionMenu, type MenuItem } from '../ui/ActionMenu';
@@ -181,7 +181,7 @@ export const RunCard = memo(function RunCard({ run: r }: { run: Run }) {
         <div className="run-foot">
           {r.snapshot && (
             <span className="version">
-              <code>{r.snapshot}</code>
+              <code title={r.snapshot}>{midTruncate(r.snapshot)}</code>
               <CopyButton text={r.snapshot} label="Copy version" what="Version copied" size={13} />
             </span>
           )}

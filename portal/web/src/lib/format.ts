@@ -59,3 +59,19 @@ export function matchTerms(text: string, query: string): boolean {
   const hay = text.toLowerCase();
   return terms.every((t) => hay.includes(t));
 }
+
+// "Today" / "Yesterday" / "Mon, 3 Mar" label used by the day dividers in the run lists.
+export function dayLabel(ms: number): string {
+  const d = new Date(ms);
+  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((start(new Date()) - start(d)) / 86400000);
+  if (diff <= 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+
+// Shortens the middle of a long string and keeps the distinctive tail (build number + SNAPSHOT).
+export function midTruncate(s: string, max = 44, tail = 20): string {
+  if (s.length <= max) return s;
+  return `${s.slice(0, max - tail - 1)}…${s.slice(-tail)}`;
+}

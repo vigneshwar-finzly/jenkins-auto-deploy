@@ -6,10 +6,16 @@ import { Icon, type IconName } from './ui/Icon';
 import { SkeletonCards } from './ui/primitives';
 
 // Each page is its own chunk, loaded the first time it is opened.
-const DeployPage = lazy(() => import('./pages/DeployPage'));
-const RolloutPage = lazy(() => import('./pages/RolloutPage'));
-const BranchesPage = lazy(() => import('./pages/BranchesPage'));
-const HealthPage = lazy(() => import('./pages/HealthPage'));
+const loaders = {
+  deploy: () => import('./pages/DeployPage'),
+  rollout: () => import('./pages/RolloutPage'),
+  branches: () => import('./pages/BranchesPage'),
+  health: () => import('./pages/HealthPage'),
+};
+const DeployPage = lazy(loaders.deploy);
+const RolloutPage = lazy(loaders.rollout);
+const BranchesPage = lazy(loaders.branches);
+const HealthPage = lazy(loaders.health);
 
 const VIEWS = [
   { id: 'deploy', label: 'Deploy', icon: 'rocket', title: 'Build & Deploy', Page: DeployPage },
@@ -51,6 +57,31 @@ function Shell() {
   useEffect(() => { setVisited((v) => (v.has(view) ? v : new Set(v).add(view))); }, [view]);
   useEffect(() => { document.querySelector('.side-nav a[aria-current="page"]')?.scrollIntoView({ block: 'nearest' }); }, [view]);
   useEffect(() => { document.title = VIEWS.find((v) => v.id === view)!.title; }, [view]);
+
+  // Warm the other page chunks once the first page has painted and the browser is idle, so switching never shows a spinner.
+  useEffect(() => {
+    const warm = () => (Object.keys(loaders) as ViewId[]).forEach((k, i) => window.setTimeout(() => void loaders[k](), i * 150));
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(warm, { timeout: 3000 });
+    else window.setTimeout(warm, 1200);
+  }, []);
+
+  // 1-4 switch pages, "/" focuses the visible page's search box. Ignored while typing or with a modifier held.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.closest('[role="dialog"], [role="listbox"], [role="menu"]'))) return;
+      const n = Number(e.key);
+      if (n >= 1 && n <= VIEWS.length) { location.hash = VIEWS[n - 1].id; e.preventDefault(); return; }
+      if (e.key === '/') {
+        const input = document.querySelector<HTMLInputElement>('.page:not([hidden]) .tool-search input');
+        if (input) { input.focus(); e.preventDefault(); }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
     <div className="app-shell">
@@ -96,7 +127,7 @@ function Sidebar({ view }: { view: ViewId }) {
       <div className="side-section" aria-hidden="true">Workspace</div>
       <nav className="side-nav" aria-label="Pages">
         {VIEWS.map((v) => (
-          <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined}>
+          <a key={v.id} href={`#${v.id}`} aria-current={view === v.id ? 'page' : undefined} aria-keyshortcuts={String(VIEWS.indexOf(v) + 1)} title={`${v.label} (${VIEWS.indexOf(v) + 1})`} onMouseEnter={() => void loaders[v.id]()}>
             {view === v.id && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
             <Icon name={v.icon as IconName} size={16} />
             {v.label}

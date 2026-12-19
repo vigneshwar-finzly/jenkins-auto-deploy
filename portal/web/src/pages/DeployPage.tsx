@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { BuildParamFields, useBuildParams } from '../components/BuildOptions';
 import { RunCard } from '../components/RunCard';
-import { ListItem } from '../components/shared';
+import { DayDivider, ListItem, RUN_LABEL, StatChips } from '../components/shared';
 import { api, enc, post } from '../lib/api';
-import { ago, humanize, isActive, resultTone, snapshotFor } from '../lib/format';
+import { ago, dayLabel, humanize, isActive, resultTone, snapshotFor } from '../lib/format';
 import { useLoadedMeta, useMeta, useRefreshRuns, useRuns } from '../lib/data';
 import { store, usePersisted } from '../lib/storage';
 import type { Branch, Run, ScanBranchesResult } from '../lib/types';
@@ -436,6 +436,36 @@ function RunsPanel() {
   }, [own, query, envFilter]);
 
   const active = own.filter(isActive).length;
+  const stats = useMemo(() => ({
+    running: active,
+    succeeded: own.filter((r) => r.status === 'success').length,
+    failed: own.filter((r) => r.status === 'failed' || r.status === 'interrupted').length,
+  }), [own, active]);
+
+  // Screen-reader announcement when a run changes status (skips the first load so existing history isn't read out).
+  const seen = useRef<Map<string, string> | null>(null);
+  const [announce, setAnnounce] = useState('');
+  useEffect(() => {
+    if (!loaded) return;
+    const prev = seen.current;
+    const next = new Map(own.map((r) => [r.id, r.status as string]));
+    if (prev) {
+      const msgs = own.filter((r) => prev.get(r.id) && prev.get(r.id) !== r.status).map((r) => `${r.deployProjectName || r.buildProject} ${RUN_LABEL[r.status] || r.status}`);
+      if (msgs.length) setAnnounce(msgs.join('. '));
+    }
+    seen.current = next;
+  }, [own, loaded]);
+
+  const rows = useMemo(() => {
+    const out: ({ day: string } | { run: Run })[] = [];
+    let last = '';
+    for (const r of shown) {
+      const d = dayLabel(r.createdAt);
+      if (d !== last) { out.push({ day: d }); last = d; }
+      out.push({ run: r });
+    }
+    return out;
+  }, [shown]);
   const onRefresh = useCallback(async () => {
     setSpinning(true);
     await Promise.all([refresh(), new Promise((r) => setTimeout(r, 500))]);
@@ -447,6 +477,7 @@ function RunsPanel() {
       <div className="runs-head">
         <h2 id="runsTitle">Recent runs</h2>
         {own.length > 0 && <span className="count-badge">{active ? `${active} active` : own.length}</span>}
+        {own.length > 0 && <StatChips {...stats} />}
         <div className="tools">
           <label className="tool-search">
             <Icon name="search" />
@@ -466,15 +497,21 @@ function RunsPanel() {
       </div>
       <div className="scroll-list" aria-live="off">
         {!loaded ? <SkeletonCards /> : !shown.length ? (
-          <EmptyState icon={own.length ? 'search' : 'rocket'} title={own.length ? 'No matching runs' : 'No runs yet'}>
+          <EmptyState
+            icon={own.length ? 'search' : 'rocket'}
+            title={own.length ? 'No matching runs' : 'No runs yet'}
+            action={own.length ? { label: 'Clear filters', onClick: () => { setQuery(''); setEnvFilter(''); } }
+              : { label: 'Start your first deploy', onClick: () => document.querySelector<HTMLElement>('.page:not([hidden]) form input, .page:not([hidden]) form button')?.focus() }}
+          >
             {own.length ? 'Try a different search or environment.' : 'Start a deployment and its progress appears here.'}
           </EmptyState>
         ) : (
           <AnimatePresence initial={false}>
-            {shown.map((r) => <ListItem key={r.id}><RunCard run={r} /></ListItem>)}
+            {rows.map((x) => ('day' in x ? <DayDivider key={`day-${x.day}`} label={x.day} /> : <ListItem key={x.run.id}><RunCard run={x.run} /></ListItem>))}
           </AnimatePresence>
         )}
       </div>
+      <div className="sr-only" role="status" aria-live="polite">{announce}</div>
     </section>
   );
 }

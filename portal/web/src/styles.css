@@ -638,3 +638,22 @@ a.hc-url:hover { color: var(--signal); text-decoration: underline; text-underlin
 .sk-row { display: grid; grid-template-columns: 17px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 11px 10px; border-bottom: 1px solid var(--rule); }
 .sk-row.sk-check { grid-template-columns: 17px minmax(0, 1fr); border-bottom: 0; padding: 8px 4px; }
 .sk-box { width: 17px; height: 17px; border-radius: 5px; }
+
+/* ---- list polish: stat chips, day dividers, status cross-fade, hover lift, shimmer ---- */
+.stat-chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.stat-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 9px; border-radius: 999px; background: var(--paper-2); color: var(--ink-2); font: 500 11.5px/1 var(--font); font-variant-numeric: tabular-nums; }
+.stat-chip b { font-weight: 700; }
+.stat-chip.is-run b { color: var(--stby); }
+.stat-chip.is-ok b { color: var(--go); }
+.stat-chip.is-bad b { color: var(--hold); }
+.day-divider { position: sticky; top: 0; z-index: 2; padding: 8px 2px 6px; background: var(--desk); color: var(--ink-3); font: 600 11px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; }
+.pill { transition: background-color .35s var(--ease), color .35s var(--ease); }
+.card.run { transition: box-shadow .18s var(--ease), transform .18s var(--ease), border-color .18s var(--ease); }
+.card.run:hover { box-shadow: var(--shadow-pop); border-color: var(--rule-strong); transform: translateY(-1px); }
+.connector.is-run > span { position: relative; overflow: hidden; }
+.connector.is-run > span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-100%); animation: shimmer 1.6s infinite; }
+.version code { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.run-time { font-variant-numeric: tabular-nums; }
+.empty-action { margin-top: 16px; }
+:focus-visible { outline-width: 2px; outline-offset: 2px; box-shadow: 0 0 0 4px var(--signal-soft); }
+@media (prefers-reduced-motion: reduce) { .card.run:hover { transform: none; } .connector.is-run > span::after { animation: none; } }
