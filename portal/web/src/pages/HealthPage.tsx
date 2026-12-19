@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ListItem } from '../components/shared';
 import { api, enc } from '../lib/api';
 import { plural } from '../lib/format';
@@ -33,6 +33,8 @@ export default function HealthPage() {
   const token = useRef(0); // bumped by every full check so answers from an older check are dropped
   const configRef = useRef<HealthConfig | null>(null);
   configRef.current = config;
+  const [mode, setMode] = useState<Mode>(() => (store.get<string>('healthMode', 'check') === 'compare' ? 'compare' : 'check'));
+  const changeMode = (m: Mode) => { setMode(m); store.set('healthMode', m); };
 
   useEffect(() => {
     api<HealthConfig>('/api/health/config')
@@ -140,9 +142,11 @@ export default function HealthPage() {
   const all = checked ? count(checked.apps) : null;
 
   return (
-    <div className="layout">
+    <>
+    <div className="layout" hidden={mode !== 'check'}>
       <form className="card" autoComplete="off" noValidate onSubmit={onSubmit}>
         <CardHead icon="pulse" title="Health check" />
+        <ModeTabs mode={mode} onChange={changeMode} id="hc-mode-a" />
         <Field label="Environment" htmlFor="hEnvInput">
           <Combobox
             id="hEnvInput"
@@ -270,8 +274,187 @@ export default function HealthPage() {
         </div>
       </section>
     </div>
+    <CompareView config={config} loadError={loadError} hidden={mode !== 'compare'} tabs={<ModeTabs mode={mode} onChange={changeMode} id="hc-mode-b" />} />
+    </>
   );
 }
+
+type Mode = 'check' | 'compare';
+
+function ModeTabs({ mode, onChange, id }: { mode: Mode; onChange: (m: Mode) => void; id: string }) {
+  const tabs: { id: Mode; label: string }[] = [{ id: 'check', label: 'Health check' }, { id: 'compare', label: 'Compare 2 env builds' }];
+  return (
+    <div className="segmented" role="group" aria-label="Mode">
+      {tabs.map((t) => (
+        <button key={t.id} type="button" aria-pressed={mode === t.id} onClick={() => onChange(t.id)}>
+          {mode === t.id && <motion.span layoutId={id} className="seg-thumb" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ---------- Compare 2 env builds ----------
+// Reads the deployed image tag of every app in two environments (GET /api/health/versions, one Skooner call each) and
+// lines them up side by side. Rows whose builds differ are highlighted.
+
+type Diff = 'same' | 'different' | 'only-baseline' | 'only-other' | 'none';
+interface CompareRow { app: string; group: string; baseline: DeployedVersion | null; other: DeployedVersion | null; diff: Diff }
+interface Compared { baselineEnv: string; otherEnv: string; rows: CompareRow[]; errors: string[]; comparedAt: number }
+const tagOf = (v: DeployedVersion | null) => (v ? v.tag || v.image : '');
+
+function CompareView({ config, loadError, hidden, tabs }: { config: HealthConfig | null; loadError: string; hidden: boolean; tabs: ReactNode }) {
+  const [baselineEnv, setBaselineEnv] = useState<string>(() => store.get<string>('compareBaseline', ''));
+  const [otherEnv, setOtherEnv] = useState<string>(() => store.get<string>('compareOther', ''));
+  const [groups, setGroups] = useState<Set<string> | null>(() => { const g = store.get<string[] | null>('compareGroups', null); return g ? new Set(g) : null; });
+  const [result, setResult] = useState<Compared | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [diffOnly, setDiffOnly] = useState(false);
+  const token = useRef(0);
+  const copy = useCopy();
+
+  const envItems = useMemo(() => (config ? config.envs.map((value) => ({ value })) : []), [config]);
+  // Until the user changes it, every group is selected.
+  const selected = useMemo(() => new Set(groups ?? (config ? config.groups.map((g) => g.name) : [])), [groups, config]);
+  const valid = !!config && !!baselineEnv && !!otherEnv && baselineEnv !== otherEnv && config.envs.includes(baselineEnv) && config.envs.includes(otherEnv) && selected.size > 0;
+
+  const run = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!config || !valid || loading) return;
+    const my = ++token.current;
+    setLoading(true);
+    const [a, b] = await Promise.allSettled([
+      api<DeployedVersions>(`/api/health/versions?env=${enc(baselineEnv)}`),
+      api<DeployedVersions>(`/api/health/versions?env=${enc(otherEnv)}`),
+    ]);
+    if (my !== token.current) return;
+    const errors = [[baselineEnv, a], [otherEnv, b]].flatMap(([env, r]) => ((r as PromiseSettledResult<DeployedVersions>).status === 'rejected'
+      ? [`${env}: ${((r as PromiseRejectedResult).reason as Error).message}`] : []));
+    const va = a.status === 'fulfilled' ? a.value.versions : {};
+    const vb = b.status === 'fulfilled' ? b.value.versions : {};
+    const rows: CompareRow[] = config.groups.filter((g) => selected.has(g.name)).flatMap((g) => [...g.apps]
+      .sort((x, y) => x.app.localeCompare(y.app, undefined, { numeric: true, sensitivity: 'base' }))
+      .map((app) => {
+        const baseline = va[app.app] ?? null;
+        const other = vb[app.app] ?? null;
+        const diff: Diff = !baseline && !other ? 'none' : !other ? 'only-baseline' : !baseline ? 'only-other'
+          : tagOf(baseline) === tagOf(other) ? 'same' : 'different';
+        return { app: app.app, group: g.name, baseline, other, diff };
+      }));
+    setResult({ baselineEnv, otherEnv, rows: errors.length ? [] : rows, errors, comparedAt: Date.now() });
+    setLoading(false);
+  };
+
+  const count = (rows: CompareRow[]) => { const n = { same: 0, different: 0, only: 0, none: 0 }; rows.forEach((r) => { if (r.diff === 'same') n.same++; else if (r.diff === 'different') n.different++; else if (r.diff === 'none') n.none++; else n.only++; }); return n; };
+  const all = result ? count(result.rows) : null;
+  const groupNames = result ? [...new Set(result.rows.map((r) => r.group))] : [];
+  const mismatches = result ? result.rows.filter((r) => r.diff === 'different' || r.diff === 'only-baseline' || r.diff === 'only-other') : [];
+  const mismatchLines = result ? mismatches.map((r) => `${r.app}: ${result.baselineEnv} ${tagOf(r.baseline) || '(not deployed)'} -> ${result.otherEnv} ${tagOf(r.other) || '(not deployed)'}`) : [];
+
+  return (
+    <div className="layout" hidden={hidden}>
+      <form className="card" autoComplete="off" noValidate onSubmit={run}>
+        <CardHead icon="pulse" title="Compare 2 env builds" />
+        {tabs}
+        <Field label="Baseline environment" htmlFor="cmpBaseInput">
+          <Combobox id="cmpBaseInput" label="Baseline environment" icon="globe" items={envItems} value={baselineEnv} disabled={!config}
+            placeholder={config ? 'Select baseline environment' : loadError ? 'Unavailable' : 'Loading…'}
+            onCommit={(v) => { setBaselineEnv(v); store.set('compareBaseline', v); }} />
+        </Field>
+        <Field label="Compare with environment" htmlFor="cmpOtherInput">
+          <Combobox id="cmpOtherInput" label="Compare with environment" icon="globe" items={envItems} value={otherEnv} disabled={!config}
+            placeholder={config ? 'Select environment to compare' : loadError ? 'Unavailable' : 'Loading…'}
+            onCommit={(v) => { setOtherEnv(v); store.set('compareOther', v); }} />
+        </Field>
+        <Field label="Apps">
+          <div className="checks" role="group" aria-label="Apps">
+            {config ? config.groups.map((g) => (
+              <CheckRow key={g.name} checked={selected.has(g.name)} onChange={(on) => {
+                const next = new Set(selected);
+                if (on) next.add(g.name); else next.delete(g.name);
+                setGroups(next);
+                store.set('compareGroups', [...next]);
+              }}>
+                {g.name}<span className="check-meta">{plural(g.apps.length, 'app')}</span>
+              </CheckRow>
+            )) : <div className="apps-empty">{loadError ? 'App groups unavailable.' : 'Loading…'}</div>}
+          </div>
+        </Field>
+        <PrimaryButton type="submit" disabled={!valid || loading} labelKey={loading ? 'busy' : 'run'}>
+          {loading ? <><Spinner />Comparing…</> : <><Icon name="pulse" size={18} />Compare builds</>}
+        </PrimaryButton>
+        <Notice message={loadError || (baselineEnv && baselineEnv === otherEnv ? 'Choose two different environments.' : '')} />
+      </form>
+
+      <section aria-labelledby="cmpTitle">
+        <div className="runs-head">
+          <h2 id="cmpTitle">Comparison</h2>
+          {result && <span className="count-badge">{result.baselineEnv} ↔ {result.otherEnv}</span>}
+          {all && !result!.errors.length && (
+            <span className="tags" aria-live="polite">
+              {all.different + all.only > 0 && <span className="pill failed"><Icon name="x" size={13} width={3} />{all.different + all.only} differ</span>}
+              {all.same > 0 && <span className="pill success"><Icon name="check" size={13} width={3} />{all.same} same</span>}
+            </span>
+          )}
+          <div className="tools">
+            <span className="hc-when">{result ? `Compared ${new Date(result.comparedAt).toLocaleTimeString()}` : ''}</span>
+            {mismatchLines.length > 0 && (
+              <button type="button" className="tool-btn hc-text-btn" title="Copy every difference as app: baseline -> other lines" onClick={() => void copy(mismatchLines.join('\n'), `Copied ${plural(mismatchLines.length, 'difference')}`)}>
+                <Icon name="copy" size={15} />Copy differences
+              </button>
+            )}
+            <label className="check tool-btn hc-only">
+              <input type="checkbox" checked={diffOnly} onChange={(e) => setDiffOnly(e.target.checked)} />
+              <span className="box"><Icon name="check" size={14} width={3} /></span>
+              <span>Differences only</span>
+            </label>
+          </div>
+        </div>
+        <div className="scroll-list">
+          {!result ? (
+            <EmptyState icon="pulse" title="No comparison yet" action={{ label: 'Choose baseline environment', onClick: () => document.getElementById('cmpBaseInput')?.focus() }}>
+              Choose two environments to see which builds are deployed in each and where they differ.
+            </EmptyState>
+          ) : result.errors.length ? (
+            <article className="card hc-group"><div className="hc-note cmp-error">{result.errors.map((m) => <div key={m}>{m}</div>)}</div></article>
+          ) : groupNames.map((name) => {
+            const rows = result.rows.filter((r) => r.group === name);
+            const n = count(rows);
+            const shown = diffOnly ? rows.filter((r) => r.diff !== 'same' && r.diff !== 'none') : rows;
+            const counts = [n.different + n.only && `${n.different + n.only} differ`, n.same && `${n.same} same`, n.none && `${n.none} not deployed`].filter(Boolean).join(' · ');
+            return (
+              <ListItem key={name}>
+                <article className="card hc-group">
+                  <div className="hc-group-head"><h3>{name}</h3><span className="hc-counts">{counts}</span></div>
+                  <div className="cmp-cols" aria-hidden="true"><span>App</span><span>{result.baselineEnv}</span><span>{result.otherEnv}</span><span>Result</span></div>
+                  {shown.map((r) => <CompareRowView key={r.app} row={r} baselineEnv={result.baselineEnv} otherEnv={result.otherEnv} />)}
+                  {!shown.length && <div className="hc-note"><Icon name="checkCircle" size={16} width={2.2} />No differences</div>}
+                </article>
+              </ListItem>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+const DIFF_LABEL: Record<Diff, string> = { same: 'Same build', different: 'Different build', 'only-baseline': 'Only in baseline', 'only-other': 'Only in compared env', none: 'Not deployed' };
+
+const CompareRowView = memo(function CompareRowView({ row: r, baselineEnv, otherEnv }: { row: CompareRow; baselineEnv: string; otherEnv: string }) {
+  const cell = (v: DeployedVersion | null, env: string) => (v
+    ? <span className="cmp-cell" data-label={env}>{tagOf(v).split(', ').map((t) => <span key={t} className="hc-chip">{t}</span>)}{v.ready < v.replicas && <span className="hc-chip is-warn">{v.ready}/{v.replicas} ready</span>}</span>
+    : <span className="cmp-cell cmp-missing" data-label={env}>Not deployed</span>);
+  return (
+    <div className={`hc-row cmp-row is-${r.diff}`}>
+      <div className="hc-app" title={r.app}>{r.app}</div>
+      {cell(r.baseline, baselineEnv)}
+      {cell(r.other, otherEnv)}
+      <span className="cmp-result">{DIFF_LABEL[r.diff]}</span>
+    </div>
+  );
+});
 
 const STATE_LABEL: Record<State, string> = { up: 'Up', down: 'Down', pending: 'Checking', skip: 'Not configured' };
 

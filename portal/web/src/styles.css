@@ -681,3 +681,24 @@ code, .mono, kbd, pre { font-family: var(--font); font-variant-numeric: tabular-
 /* Empty-state action sits on its own line under the text. */
 .empty .empty-action { display: flex; align-items: center; justify-content: center; width: fit-content; margin: 18px auto 0; }
 .empty > span:not(.tile), .empty > p { display: block; }
+
+/* Compare 2 env builds */
+.cmp-cols, .cmp-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 124px; gap: 12px; align-items: center; }
+.cmp-cols { padding: 8px 0 4px; color: var(--ink-3); font: 600 11px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--rule); }
+.cmp-cols span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-row { margin: 0 -20px; padding: 9px 20px; }
+.cmp-cell { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.cmp-missing { color: var(--ink-3); font-size: 12.5px; }
+.cmp-result { color: var(--ink-2); font: 500 11.5px/1.3 var(--mono); text-align: right; }
+.cmp-row.is-same .cmp-result { color: var(--go); }
+.cmp-row.is-none { color: var(--ink-3); }
+.cmp-row.is-different, .cmp-row.is-only-baseline, .cmp-row.is-only-other { background: var(--stby-soft); box-shadow: inset 3px 0 0 var(--stby-solid); }
+.cmp-row.is-different .cmp-result, .cmp-row.is-only-baseline .cmp-result, .cmp-row.is-only-other .cmp-result { color: var(--stby); font-weight: 700; }
+.cmp-row.is-different .hc-chip { background: var(--hold-soft); color: var(--hold); }
+.cmp-error { color: var(--hold); flex-direction: column; align-items: flex-start; }
+@media (max-width: 760px) {
+  .cmp-cols { display: none; }
+  .cmp-row { grid-template-columns: 1fr; gap: 4px; }
+  .cmp-cell::before { content: attr(data-label); color: var(--ink-3); font: 500 11px/21px var(--mono); margin-right: 4px; }
+  .cmp-result { text-align: left; }
+}
