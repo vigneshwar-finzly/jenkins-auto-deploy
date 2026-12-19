@@ -59,7 +59,7 @@
   --radius-xs: 7px;
   --font: "Inter", "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-cond: var(--font);
-  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --mono: var(--font); /* one font family everywhere (code/versions/labels use Inter with tabular figures) */
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: light;
@@ -674,3 +674,10 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { box-shado
 .empty .tile { display: grid; }
 /* Status dot + label in rollout rows: room for the dot's glow (the cell clips overflow) and a clear gap to the text. */
 .ro-state { gap: 10px; padding-left: 4px; }
+
+/* One font family on every control, including native ones. */
+button, input, select, textarea { font-family: var(--font); }
+code, .mono, kbd, pre { font-family: var(--font); font-variant-numeric: tabular-nums; }
+/* Empty-state action sits on its own line under the text. */
+.empty .empty-action { display: flex; align-items: center; justify-content: center; width: fit-content; margin: 18px auto 0; }
+.empty > span:not(.tile), .empty > p { display: block; }
