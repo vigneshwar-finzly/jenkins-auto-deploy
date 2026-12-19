@@ -101,7 +101,7 @@ export default function HealthPage() {
     e.preventDefault();
     if (!config || !env || !configured || pending > 0 || !TENANT_RE.test(tenant.trim())) return;
     token.current++;
-    const list = selectedGroups.flatMap((g) => g.apps.map((a) => ({ ...a, group: g.name })));
+    const list = selectedGroups.flatMap((g) => [...g.apps].sort((a, b) => a.app.localeCompare(b.app, undefined, { numeric: true, sensitivity: 'base' })).map((a) => ({ ...a, group: g.name })));
     const usedTenant = tenant.trim() || config.defaultTenant || 'banka';
     setChecked({ imageOnly, env, tenant: usedTenant, groups: selectedGroups.map((g) => g.name), apps: list, finishedAt: null });
     setResults(new Map());
