@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Checklist, type ChecklistGroup } from '../components/Checklist';
+import { StatChips } from '../components/shared';
 import { expandRollout, RolloutList, useRolloutCount } from '../components/RolloutList';
 import { api, post } from '../lib/api';
 import { plural } from '../lib/format';
@@ -70,6 +71,7 @@ function CreationsPanel() {
       <div className="runs-head">
         <h2 id="creationsTitle">Branch creations</h2>
         {count.total > 0 && <span className="count-badge">{count.running ? `${count.running} running` : count.total}</span>}
+        {count.total > 0 && <StatChips running={count.running} succeeded={count.succeeded} failed={count.failed} />}
         <div className="tools">
           <button type="button" className="tool-btn" aria-label="Refresh" title="Refresh (also re-reads the repository list from Jenkins)" onClick={() => void onRefresh()}>
             <Icon name="refresh" className={spinning ? 'spin' : undefined} />
@@ -79,7 +81,7 @@ function CreationsPanel() {
       <div className="scroll-list">
         <RolloutList
           filter={isCreation}
-          empty={{ icon: 'branch', title: 'No branches created yet', text: 'Enter the new and parent branch, pick the repositories and create them together.' }}
+          empty={{ icon: 'branch', title: 'No branches created yet', text: 'Enter the new and parent branch, pick the repositories and create them together.', action: { label: 'Create your first branch', onClick: () => document.querySelector<HTMLElement>('.page:not([hidden]) form input, .page:not([hidden]) form button')?.focus() } }}
         />
       </div>
     </section>

@@ -1,13 +1,33 @@
-# Starts the Build & Deploy portal and opens it in the browser.
+﻿# Starts the Build & Deploy portal and opens it in the browser.
 # Asks for Jenkins credentials if JENKINS_USER / JENKINS_TOKEN are not already set.
 # Pass -Check to only print the build projects and the deploy job's application / environment choices from Jenkins.
-# The UI is a React app (web/) built into dist/. It is built automatically when dist/ is missing; pass -Build to rebuild
+# The UI is a React app (web/) built into dist/. It is built automatically when dist/ is missing or older than web/src (the script also runs `git pull --ff-only` on a clean tree); pass -Build to rebuild
 # it after changing anything under web/src.
 param([switch]$Check, [switch]$Build)
 
 $web = Join-Path $PSScriptRoot 'web'
 $dist = Join-Path $PSScriptRoot 'dist\index.html'
-if (-not $Check -and ($Build -or -not (Test-Path $dist)) -and (Test-Path (Join-Path $web 'package.json'))) {
+
+# Pick up the latest code: fast-forward from origin when the working tree is clean (never overwrites local edits).
+if (-not $Check -and (Get-Command git -ErrorAction SilentlyContinue)) {
+    Push-Location $PSScriptRoot
+    try {
+        if (-not (git status --porcelain)) {
+            Write-Host 'Checking for the latest code (git pull --ff-only)...'
+            git pull --ff-only
+        } else { Write-Host 'Local changes present: skipping git pull.' }
+    } catch { Write-Warning "git pull skipped: $_" } finally { Pop-Location }
+}
+
+# Rebuild the UI when anything under web/src (or package.json) is newer than the built dist/, so a restart always serves the latest UI.
+$stale = $false
+if (Test-Path $dist) {
+    $built = (Get-Item $dist).LastWriteTime
+    $newest = Get-ChildItem (Join-Path $web 'src'), (Join-Path $web 'index.html'), (Join-Path $web 'package.json') -Recurse -File -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($newest -and $newest.LastWriteTime -gt $built) { $stale = $true; Write-Host 'UI source is newer than dist/: rebuilding.' }
+}
+if (-not $Check -and ($Build -or $stale -or -not (Test-Path $dist)) -and (Test-Path (Join-Path $web 'package.json'))) {
     if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
         Write-Warning 'npm was not found, so the UI could not be built. Falling back to the old single-file UI (install Node.js to get the new one).'
     } else {
@@ -15,6 +35,7 @@ if (-not $Check -and ($Build -or -not (Test-Path $dist)) -and (Test-Path (Join-P
         Push-Location $web
         try {
             if (-not (Test-Path 'node_modules')) { npm install --no-audit --no-fund; if ($LASTEXITCODE) { throw 'npm install failed' } }
+            if ((Test-Path 'package.json') -and ((Get-Item 'package.json').LastWriteTime -gt (Get-Item 'node_modules').LastWriteTime)) { npm install --no-audit --no-fund }
             npm run build
             if ($LASTEXITCODE) { throw 'UI build failed' }
         } finally { Pop-Location }

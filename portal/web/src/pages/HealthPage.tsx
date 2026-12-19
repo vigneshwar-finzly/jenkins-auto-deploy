@@ -232,7 +232,7 @@ export default function HealthPage() {
         </div>
         <div className="scroll-list">
           {!checked ? (
-            <EmptyState icon="pulse" title="No health check yet">Choose an environment and the app groups, then run the check.</EmptyState>
+            <EmptyState icon="pulse" title="No health check yet" action={{ label: 'Choose an environment', onClick: () => document.getElementById('hEnvInput')?.focus() }}>Choose an environment and the app groups, then run the check.</EmptyState>
           ) : (
             <AnimatePresence initial={false}>
               {checked.groups.map((name) => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { BuildParamFields, useBuildParams } from '../components/BuildOptions';
 import { Checklist, type ChecklistGroup } from '../components/Checklist';
+import { StatChips } from '../components/shared';
 import { expandRollout, ROLLOUT_MODE_LABEL, RolloutList, useRolloutCount } from '../components/RolloutList';
 import { api, enc, post } from '../lib/api';
 import { ago, plural, resultTone, snapshotFor } from '../lib/format';
@@ -49,6 +50,7 @@ function RolloutsPanel() {
       <div className="runs-head">
         <h2 id="rolloutsTitle">Rollouts</h2>
         {count.total > 0 && <span className="count-badge">{count.running ? `${count.running} running` : count.total}</span>}
+        {count.total > 0 && <StatChips running={count.running} succeeded={count.succeeded} failed={count.failed} />}
         <div className="tools">
           <button type="button" className="tool-btn" aria-label="Refresh rollouts" title="Refresh" onClick={() => void onRefresh()}>
             <Icon name="refresh" className={spinning ? 'spin' : undefined} />
@@ -58,7 +60,7 @@ function RolloutsPanel() {
       <div className="scroll-list">
         <RolloutList
           filter={isRelease}
-          empty={{ icon: 'layers', title: 'No rollouts yet', text: 'Pick a branch, an environment and the apps to deploy them together.' }}
+          empty={{ icon: 'layers', title: 'No rollouts yet', text: 'Pick a branch, an environment and the apps to deploy them together.', action: { label: 'Start your first rollout', onClick: () => document.querySelector<HTMLElement>('.page:not([hidden]) form input, .page:not([hidden]) form button')?.focus() } }}
         />
       </div>
     </section>

@@ -1,13 +1,13 @@
 import { AnimatePresence } from 'framer-motion';
-import { memo, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { enc, post } from '../lib/api';
-import { duration, isActive, isAborting, isRetryable, plural } from '../lib/format';
+import { dayLabel, duration, isActive, isAborting, isRetryable, midTruncate, plural } from '../lib/format';
 import { useRefreshRuns, useRuns } from '../lib/data';
 import type { Rollout, RolloutMode, Run } from '../lib/types';
 import { CopyButton, useCopy, useFeedback } from '../ui/feedback';
 import { Icon, Spinner, type IconName } from '../ui/Icon';
 import { Collapse, EmptyState, SkeletonCards } from '../ui/primitives';
-import { Ago, Cue, ListItem, Pill, StatusIcon, useJobActions } from './shared';
+import { Ago, Cue, DayDivider, ListItem, Pill, StatusIcon, useJobActions } from './shared';
 
 export const ROLLOUT_MODE_LABEL: Record<string, string> = {
   latest: 'Deploy latest build', build: 'Build & deploy', buildonly: 'Build only', lock: 'Lock branch', unlock: 'Unlock branch',
@@ -69,33 +69,57 @@ const PHASE_VERB: Partial<Record<RolloutMode, string>> = { latest: 'starting', l
 interface ListProps {
   /** Which rollouts this page shows (release rollouts vs branch creations share the data). */
   filter: (r: Rollout) => boolean;
-  empty: { icon: IconName; title: string; text: string };
+  empty: { icon: IconName; title: string; text: string; action?: { label: string; onClick: () => void } };
 }
 
-export function useRolloutCount(filter: (r: Rollout) => boolean): { total: number; running: number } {
+export function useRolloutCount(filter: (r: Rollout) => boolean): { total: number; running: number; succeeded: number; failed: number } {
   const { rollouts, byId } = useRuns();
   return useMemo(() => {
-    const list = rollouts.filter(filter);
-    return { total: list.length, running: list.filter((x) => rolloutStats(x, byId).status === 'running').length };
+    const st = rollouts.filter(filter).map((x) => rolloutStats(x, byId).status);
+    const n = (s: string) => st.filter((x) => x === s).length;
+    return { total: st.length, running: n('running'), succeeded: n('success'), failed: n('failed') };
   }, [rollouts, byId, filter]);
 }
 
 export function RolloutList({ filter, empty }: ListProps) {
   const { rollouts, byId, loaded } = useRuns();
   const list = useMemo(() => rollouts.filter(filter), [rollouts, filter]);
+
+  // Screen-reader announcement when a rollout changes status (skips the first load).
+  const seen = useRef<Map<string, string> | null>(null);
+  const [announce, setAnnounce] = useState('');
+  useEffect(() => {
+    if (!loaded) return;
+    const next = new Map(list.map((r) => [r.id, rolloutStats(r, byId).status as string]));
+    const prev = seen.current;
+    if (prev) {
+      const msgs = list.filter((r) => prev.get(r.id) && prev.get(r.id) !== next.get(r.id)).map((r) => `${r.branch} rollout ${next.get(r.id)}`);
+      if (msgs.length) setAnnounce(msgs.join('. '));
+    }
+    seen.current = next;
+  }, [list, byId, loaded]);
+
   if (!loaded) return <SkeletonCards />;
-  if (!list.length) return <EmptyState icon={empty.icon} title={empty.title}>{empty.text}</EmptyState>;
+  if (!list.length) return <EmptyState icon={empty.icon} title={empty.title} action={empty.action}>{empty.text}</EmptyState>;
+  let last = '';
   return (
-    <AnimatePresence initial={false}>
-      {list.map((rollout, i) => {
-        const stats = rolloutStats(rollout, byId);
-        return (
-          <ListItem key={rollout.id}>
-            <RolloutCard rollout={rollout} stats={stats} defaultOpen={stats.status === 'running' || i === 0} />
-          </ListItem>
-        );
-      })}
-    </AnimatePresence>
+    <>
+      <AnimatePresence initial={false}>
+        {list.flatMap((rollout, i) => {
+          const stats = rolloutStats(rollout, byId);
+          const day = dayLabel(rollout.createdAt);
+          const out: ReactNode[] = [];
+          if (day !== last) { out.push(<DayDivider key={`day-${day}`} label={day} />); last = day; }
+          out.push(
+            <ListItem key={rollout.id}>
+              <RolloutCard rollout={rollout} stats={stats} defaultOpen={stats.status === 'running' || i === 0} />
+            </ListItem>,
+          );
+          return out;
+        })}
+      </AnimatePresence>
+      <div className="sr-only" role="status" aria-live="polite">{announce}</div>
+    </>
   );
 }
 
@@ -254,7 +278,7 @@ const RolloutRow = memo(function RolloutRow({ run: r, rollout }: { run: Run; rol
       <span className="ro-ver">
         {startError ? <span className="ro-start-error">{startError}</span> : r.snapshot ? (
           <>
-            <code title={r.snapshot}>{r.snapshot}</code>
+            <code title={r.snapshot}>{midTruncate(r.snapshot)}</code>
             <CopyButton className="ro-copy" text={r.snapshot} label={`Copy ${r.snapshot}`} title="Copy snapshot version" what="Version copied" />
           </>
         ) : null}

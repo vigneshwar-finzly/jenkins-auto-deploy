@@ -657,3 +657,10 @@ a.hc-url:hover { color: var(--signal); text-decoration: underline; text-underlin
 .empty-action { margin-top: 16px; }
 :focus-visible { outline-width: 2px; outline-offset: 2px; box-shadow: 0 0 0 4px var(--signal-soft); }
 @media (prefers-reduced-motion: reduce) { .card.run:hover { transform: none; } .connector.is-run > span::after { animation: none; } }
+
+.card.ro { transition: box-shadow .18s var(--ease), border-color .18s var(--ease); }
+.card.ro:hover { box-shadow: var(--shadow-pop); border-color: var(--rule-strong); }
+.ro-progress .p-run { position: relative; overflow: hidden; }
+.ro-progress .p-run::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-100%); animation: shimmer 1.6s infinite; }
+.ro-ver code { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .ro-progress .p-run::after { animation: none; } }
