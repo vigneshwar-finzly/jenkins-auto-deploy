@@ -4,12 +4,13 @@
     "One Skooner per cluster: the environment's prefix (dev, qa, uat) picks the cluster. Namespace = environment name (uat5 -> namespace uat5).",
     "Token: env var SKOONER_TOKEN_<CLUSTER> (e.g. SKOONER_TOKEN_UAT), else SKOONER_TOKEN. Never put a token in this file.",
     "uat6 lives on a different cluster (site B) and must stay BEFORE uat: the first matching prefix wins. Its token is SKOONER_TOKEN_UAT6.",
+    "envPrefixes adds more prefixes to a cluster: test, test2, test3, test4 use the dev Skooner and its token (SKOONER_TOKEN_DEV).",
     "Set url to null to disable a cluster. Fill in the dev and qa URLs."
   ],
   "clusters": {
     "uat6": { "url": "https://eks-uat-siteb-dashboard.finzly.io", "envPrefix": "uat6" },
     "uat": { "url": "https://eks-uat-pfx-dashboard.finzly.io", "envPrefix": "uat" },
-    "dev": { "url": "https://eks-dev-dashboard.finzly.net", "envPrefix": "dev" },
+    "dev": { "url": "https://eks-dev-dashboard.finzly.net", "envPrefix": "dev", "envPrefixes": ["test"] },
     "qa": { "url": "https://eks-qa-dashboard.finzly.io", "envPrefix": "qa" }
   },
   "podPath": "/#!pod/{namespace}/{name}",

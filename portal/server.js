@@ -1207,7 +1207,7 @@ const skooner = (() => {
 })();
 
 function skoonerCluster(env) {
-  const entry = Object.entries(skooner.clusters || {}).find(([, c]) => c.url && env.startsWith(c.envPrefix));
+  const entry = Object.entries(skooner.clusters || {}).find(([, c]) => c.url && (env.startsWith(c.envPrefix) || (c.envPrefixes || []).some((p) => env.startsWith(p))));
   if (!entry) return null;
   // SKOONER_URL_<CLUSTER> overrides the file (used to point the portal at dev/mock-skooner.js).
   const url = process.env[`SKOONER_URL_${entry[0].toUpperCase()}`] || entry[1].url;
